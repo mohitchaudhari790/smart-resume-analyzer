@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Backend Login Test</title>
+    <style>
+        body { font-family: Arial; max-width: 600px; margin: 50px auto; padding: 20px; }
+        input, button { padding: 10px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+        button { background: #007bff; color: white; border: none; cursor: pointer; }
+        .result { margin-top: 20px; padding: 15px; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Backend Login Test</h1>
+    
+    <div class="info">
+        <strong>Test Credentials:</strong><br>
+        Email: test@example.com<br>
+        Password: test123
+    </div>
+
+    <form id="loginForm">
+        <input type="email" id="email" placeholder="Email" value="test@example.com" required>
+        <input type="password" id="password" placeholder="Password" value="test123" required>
+        <button type="submit">Test Login</button>
+    </form>
+
+    <div id="result"></div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const resultDiv = document.getElementById('result');
+            
+            resultDiv.innerHTML = '<div class="info">Testing login...</div>';
+            
+            try {
+                // Test 1: Check backend health
+                console.log('Testing backend health...');
+                const healthResponse = await fetch('http://localhost:8080/health');
+                const healthData = await healthResponse.json();
+                console.log('Health check:', healthData);
+                
+                // Test 2: Attempt login
+                console.log('Attempting login...');
+                const formData = new FormData();
+                formData.append('username', email);
+                formData.append('password', password);
+                
+                const loginResponse = await fetch('http://localhost:8080/auth/login', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                console.log('Login response status:', loginResponse.status);
+                const loginData = await loginResponse.json();
+                console.log('Login response data:', loginData);
+                
+                if (loginResponse.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <strong>✅ LOGIN SUCCESSFUL!</strong><br><br>
+                            <strong>Access Token:</strong><br>
+                            <code>${loginData.access_token.substring(0, 50)}...</code><br><br>
+                            <strong>Token Type:</strong> ${loginData.token_type}<br><br>
+                            <strong>✅ Backend is working correctly!</strong><br>
+                            <strong>✅ Credentials are valid!</strong><br><br>
+                            <em>The issue is likely in the React app. Check browser console for errors.</em>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">
+                            <strong>❌ LOGIN FAILED</strong><br><br>
+                            <strong>Status:</strong> ${loginResponse.status}<br>
+                            <strong>Error:</strong> ${loginData.detail || 'Unknown error'}<br><br>
+                            <strong>Possible causes:</strong><br>
+                            • Wrong credentials<br>
+                            • User doesn't exist in database<br>
+                            • Password hash mismatch
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <strong>❌ CONNECTION FAILED</strong><br><br>
+                        <strong>Error:</strong> ${error.message}<br><br>
+                        <strong>Possible causes:</strong><br>
+                        • Backend not running on port 8080<br>
+                        • CORS not configured<br>
+                        • Network issue<br><br>
+                        <strong>Solution:</strong><br>
+                        1. Run: <code>START_BACKEND.bat</code><br>
+                        2. Check: <a href="http://localhost:8080/docs" target="_blank">http://localhost:8080/docs</a>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
